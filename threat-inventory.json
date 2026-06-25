@@ -1,0 +1,543 @@
+{
+  "meta": {
+    "schema_version": "1.0",
+    "report_name": "keycloak-scim",
+    "git_repo": "git@github.com:abstractj/keycloak.git",
+    "git_branch": "main",
+    "git_commit": "43b67c60c9",
+    "analysis_started": "2026-06-25T13:04:26Z",
+    "analysis_completed": "2026-06-25T13:11:30Z",
+    "model": "claude-opus-4-6",
+    "risk_rating": "Moderate",
+    "deployment_classification": "NETWORK_SERVICE"
+  },
+  "elements": [
+    {
+      "id": "ScimRealmResourceFactory",
+      "type": "Process",
+      "tmt_category": "SE.P.TMCore.WebSvc",
+      "trust_boundary": "KeycloakServer",
+      "description": "Entry point; validates bearer tokens, audience, rejects public clients"
+    },
+    {
+      "id": "ScimResourceTypeResource",
+      "type": "Process",
+      "tmt_category": "SE.P.TMCore.WebSvc",
+      "trust_boundary": "KeycloakServer",
+      "description": "JAX-RS CRUD resource for SCIM resource types"
+    },
+    {
+      "id": "UserResourceTypeProvider",
+      "type": "Process",
+      "tmt_category": "SE.P.TMCore.WebSvc",
+      "trust_boundary": "KeycloakServer",
+      "description": "User lifecycle management with UserProfile integration"
+    },
+    {
+      "id": "GroupResourceTypeProvider",
+      "type": "Process",
+      "tmt_category": "SE.P.TMCore.WebSvc",
+      "trust_boundary": "KeycloakServer",
+      "description": "Group lifecycle management with admin group protection"
+    },
+    {
+      "id": "AbstractScimResourceTypeProvider",
+      "type": "Process",
+      "tmt_category": "SE.P.TMCore.WebSvc",
+      "trust_boundary": "KeycloakServer",
+      "description": "Base provider enforcing FGAP permission checks (QUERY/VIEW/MANAGE)"
+    },
+    {
+      "id": "FilterUtils",
+      "type": "Process",
+      "tmt_category": "SE.P.TMCore.WebApp",
+      "trust_boundary": "KeycloakServer",
+      "description": "ANTLR4-based SCIM filter parser; validates syntax"
+    },
+    {
+      "id": "ScimJPAPredicateEvaluator",
+      "type": "Process",
+      "tmt_category": "SE.P.TMCore.WebApp",
+      "trust_boundary": "KeycloakServer",
+      "description": "Converts SCIM filter AST into JPA criteria predicates"
+    },
+    {
+      "id": "ScimJPAPredicateProvider",
+      "type": "Process",
+      "tmt_category": "SE.P.TMCore.WebApp",
+      "trust_boundary": "KeycloakServer",
+      "description": "Builds JPA predicates; handles SQL LIKE escaping"
+    },
+    {
+      "id": "KeycloakDatabase",
+      "type": "DataStore",
+      "tmt_category": "SE.DS.TMCore.SQL",
+      "trust_boundary": "DataLayer",
+      "description": "Relational database storing users, groups, attributes"
+    },
+    {
+      "id": "ScimClient",
+      "type": "ExternalInteractor",
+      "tmt_category": "SE.EI.TMCore.WebSvc",
+      "trust_boundary": "External",
+      "description": "External SCIM client (identity governance platform)"
+    },
+    {
+      "id": "KeycloakAuthServer",
+      "type": "ExternalService",
+      "tmt_category": "SE.EI.TMCore.AuthProvider",
+      "trust_boundary": "External",
+      "description": "Keycloak's OAuth2/OIDC token issuance"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "KeycloakServer",
+      "description": "Keycloak Quarkus application process",
+      "contains": [
+        "ScimRealmResourceFactory",
+        "ScimResourceTypeResource",
+        "UserResourceTypeProvider",
+        "GroupResourceTypeProvider",
+        "AbstractScimResourceTypeProvider",
+        "FilterUtils",
+        "ScimJPAPredicateEvaluator",
+        "ScimJPAPredicateProvider"
+      ]
+    },
+    {
+      "id": "DataLayer",
+      "description": "Database tier (separate network segment in production)",
+      "contains": [
+        "KeycloakDatabase"
+      ]
+    }
+  ],
+  "flows": [
+    { "id": "DF01", "source": "ScimClient", "target": "ScimRealmResourceFactory", "protocol": "HTTPS", "description": "SCIM API CRUD requests with bearer token" },
+    { "id": "DF02", "source": "ScimClient", "target": "KeycloakAuthServer", "protocol": "HTTPS", "description": "OAuth2 token acquisition (client_credentials)" },
+    { "id": "DF03", "source": "ScimRealmResourceFactory", "target": "ScimResourceTypeResource", "protocol": "Internal", "description": "Dispatch to resource type endpoint after auth" },
+    { "id": "DF04", "source": "ScimResourceTypeResource", "target": "UserResourceTypeProvider", "protocol": "Internal", "description": "User CRUD method invocation" },
+    { "id": "DF05", "source": "ScimResourceTypeResource", "target": "GroupResourceTypeProvider", "protocol": "Internal", "description": "Group CRUD method invocation" },
+    { "id": "DF06", "source": "UserResourceTypeProvider", "target": "AbstractScimResourceTypeProvider", "protocol": "Internal", "description": "FGAP permission check delegation" },
+    { "id": "DF07", "source": "GroupResourceTypeProvider", "target": "AbstractScimResourceTypeProvider", "protocol": "Internal", "description": "FGAP permission check delegation" },
+    { "id": "DF08", "source": "UserResourceTypeProvider", "target": "FilterUtils", "protocol": "Internal", "description": "SCIM filter expression parsing" },
+    { "id": "DF09", "source": "GroupResourceTypeProvider", "target": "FilterUtils", "protocol": "Internal", "description": "SCIM filter expression parsing" },
+    { "id": "DF10", "source": "FilterUtils", "target": "ScimJPAPredicateEvaluator", "protocol": "Internal", "description": "Parsed AST for predicate conversion" },
+    { "id": "DF11", "source": "ScimJPAPredicateEvaluator", "target": "ScimJPAPredicateProvider", "protocol": "Internal", "description": "Individual predicate building" },
+    { "id": "DF12", "source": "UserResourceTypeProvider", "target": "KeycloakDatabase", "protocol": "JDBC", "description": "User JPA queries (SELECT/INSERT/UPDATE/DELETE)" },
+    { "id": "DF13", "source": "GroupResourceTypeProvider", "target": "KeycloakDatabase", "protocol": "JDBC", "description": "Group JPA queries (SELECT/INSERT/UPDATE/DELETE)" },
+    { "id": "DF14", "source": "ScimJPAPredicateProvider", "target": "KeycloakDatabase", "protocol": "JDBC", "description": "Filter-based JPA criteria queries" }
+  ],
+  "threats": [
+    {
+      "id": "T01.S",
+      "component": "ScimRealmResourceFactory",
+      "category": "Spoofing",
+      "tier": 2,
+      "threat": "Stolen or leaked OAuth2 bearer token used to authenticate as a legitimate SCIM client",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF01"],
+      "status": "Open",
+      "finding_id": "FIND-01"
+    },
+    {
+      "id": "T01.R",
+      "component": "ScimRealmResourceFactory",
+      "category": "Repudiation",
+      "tier": 2,
+      "threat": "SCIM operations performed with a valid token but actor identity not linked to audit trail beyond client ID",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF01"],
+      "status": "Open",
+      "finding_id": "FIND-08"
+    },
+    {
+      "id": "T01.I",
+      "component": "ScimRealmResourceFactory",
+      "category": "InformationDisclosure",
+      "tier": 2,
+      "threat": "Error responses may leak internal state through exception details",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF01"],
+      "status": "Mitigated",
+      "finding_id": null
+    },
+    {
+      "id": "T01.D",
+      "component": "ScimRealmResourceFactory",
+      "category": "DenialOfService",
+      "tier": 2,
+      "threat": "High-volume requests with no rate limiting at the SCIM layer",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF01"],
+      "status": "Open",
+      "finding_id": "FIND-01"
+    },
+    {
+      "id": "T02.T",
+      "component": "ScimResourceTypeResource",
+      "category": "Tampering",
+      "tier": 2,
+      "threat": "Malformed JSON payloads exploiting Jackson deserialization without payload size limit",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF04", "DF05"],
+      "status": "Open",
+      "finding_id": "FIND-02"
+    },
+    {
+      "id": "T02.I",
+      "component": "ScimResourceTypeResource",
+      "category": "InformationDisclosure",
+      "tier": 2,
+      "threat": "Attribute probing via attributes/excludedAttributes query parameters",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF04", "DF05"],
+      "status": "Mitigated",
+      "finding_id": null
+    },
+    {
+      "id": "T02.D",
+      "component": "ScimResourceTypeResource",
+      "category": "DenialOfService",
+      "tier": 2,
+      "threat": "Large PATCH operation lists or deeply nested JSON payloads consuming server memory",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF04", "DF05"],
+      "status": "Open",
+      "finding_id": "FIND-02"
+    },
+    {
+      "id": "T02.A",
+      "component": "ScimResourceTypeResource",
+      "category": "Abuse",
+      "tier": 2,
+      "threat": "Bulk enumeration via GET endpoint with pagination to harvest all user/group data",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF04", "DF05"],
+      "status": "Open",
+      "finding_id": "FIND-05"
+    },
+    {
+      "id": "T03.T",
+      "component": "UserResourceTypeProvider",
+      "category": "Tampering",
+      "tier": 2,
+      "threat": "Modification of immutable/read-only user attributes via SCIM schema mappings",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF04", "DF12"],
+      "status": "Mitigated",
+      "finding_id": null
+    },
+    {
+      "id": "T03.I",
+      "component": "UserResourceTypeProvider",
+      "category": "InformationDisclosure",
+      "tier": 2,
+      "threat": "Inconsistent filtering between admin users (reduced attributes) and service accounts (null) may reveal user types",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF04", "DF12"],
+      "status": "Mitigated",
+      "finding_id": null
+    },
+    {
+      "id": "T03.E",
+      "component": "UserResourceTypeProvider",
+      "category": "ElevationOfPrivilege",
+      "tier": 2,
+      "threat": "SCIM client with MANAGE permission attempts to modify admin user attributes; bypass in permission chain could allow it",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF04", "DF12"],
+      "status": "Open",
+      "finding_id": "FIND-07"
+    },
+    {
+      "id": "T03.A",
+      "component": "UserResourceTypeProvider",
+      "category": "Abuse",
+      "tier": 2,
+      "threat": "Mass user creation via repeated POST requests to exhaust database resources",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF04", "DF12"],
+      "status": "Open",
+      "finding_id": "FIND-05"
+    },
+    {
+      "id": "T04.T",
+      "component": "GroupResourceTypeProvider",
+      "category": "Tampering",
+      "tier": 2,
+      "threat": "PATCH operations could bypass PUT member management restriction via schema-level add/replace/remove",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF05", "DF13"],
+      "status": "Open",
+      "finding_id": "FIND-06"
+    },
+    {
+      "id": "T04.E",
+      "component": "GroupResourceTypeProvider",
+      "category": "ElevationOfPrivilege",
+      "tier": 2,
+      "threat": "SCIM client attempts to manage admin groups; non-REALM groups return null potentially hiding organization groups",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF05", "DF13"],
+      "status": "Mitigated",
+      "finding_id": "FIND-07"
+    },
+    {
+      "id": "T04.A",
+      "component": "GroupResourceTypeProvider",
+      "category": "Abuse",
+      "tier": 2,
+      "threat": "Mass group creation to exhaust realm group limits or pollute namespace",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF05", "DF13"],
+      "status": "Open",
+      "finding_id": "FIND-05"
+    },
+    {
+      "id": "T05.I",
+      "component": "AbstractScimResourceTypeProvider",
+      "category": "InformationDisclosure",
+      "tier": 2,
+      "threat": "Count/totalResults discrepancy reveals existence of permission-restricted resources",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF06", "DF07"],
+      "status": "Open",
+      "finding_id": "FIND-04"
+    },
+    {
+      "id": "T05.E",
+      "component": "AbstractScimResourceTypeProvider",
+      "category": "ElevationOfPrivilege",
+      "tier": 2,
+      "threat": "Client with QUERY-only permission enumerates resource IDs without VIEW access",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF06", "DF07"],
+      "status": "Mitigated",
+      "finding_id": null
+    },
+    {
+      "id": "T06.D",
+      "component": "FilterUtils",
+      "category": "DenialOfService",
+      "tier": 2,
+      "threat": "Complex SCIM filter expressions with deep nesting cause ANTLR parser CPU/memory exhaustion",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF08", "DF09"],
+      "status": "Open",
+      "finding_id": "FIND-03"
+    },
+    {
+      "id": "T07.D",
+      "component": "ScimJPAPredicateEvaluator",
+      "category": "DenialOfService",
+      "tier": 2,
+      "threat": "Many OR branches generate large JPA predicate trees causing slow database queries",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF10", "DF11"],
+      "status": "Open",
+      "finding_id": "FIND-03"
+    },
+    {
+      "id": "T08.T",
+      "component": "ScimJPAPredicateProvider",
+      "category": "Tampering",
+      "tier": 2,
+      "threat": "SCIM filter values injected into JPA criteria; SQL LIKE wildcards could alter query semantics",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF14"],
+      "status": "Mitigated",
+      "finding_id": null
+    },
+    {
+      "id": "T08.I",
+      "component": "ScimJPAPredicateProvider",
+      "category": "InformationDisclosure",
+      "tier": 2,
+      "threat": "Case-insensitive filtering enables attribute value enumeration",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF14"],
+      "status": "Mitigated",
+      "finding_id": null
+    },
+    {
+      "id": "T08.D",
+      "component": "ScimJPAPredicateProvider",
+      "category": "DenialOfService",
+      "tier": 2,
+      "threat": "LIKE queries with leading wildcards from 'co' operator cause full table scans",
+      "prerequisites": "Authenticated User",
+      "affected_flows": ["DF14"],
+      "status": "Open",
+      "finding_id": "FIND-03"
+    },
+    {
+      "id": "T09.I",
+      "component": "KeycloakDatabase",
+      "category": "InformationDisclosure",
+      "tier": 2,
+      "threat": "Database compromise exposes all SCIM-managed identity data",
+      "prerequisites": "Internal Network",
+      "affected_flows": ["DF12", "DF13", "DF14"],
+      "status": "Platform",
+      "finding_id": null
+    },
+    {
+      "id": "T09.D",
+      "component": "KeycloakDatabase",
+      "category": "DenialOfService",
+      "tier": 3,
+      "threat": "Complex SCIM filter queries with joins and leading-wildcard LIKE cause database performance degradation",
+      "prerequisites": "Internal Network + Authenticated User",
+      "affected_flows": ["DF14"],
+      "status": "Open",
+      "finding_id": "FIND-09"
+    }
+  ],
+  "findings": [
+    {
+      "id": "FIND-01",
+      "title": "No Rate Limiting on SCIM API Endpoints",
+      "tier": 2,
+      "sdl_severity": "Important",
+      "cvss_score": 5.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:L",
+      "cwe": "CWE-770",
+      "owasp": "A10:2025",
+      "components": ["ScimRealmResourceFactory", "ScimResourceTypeResource"],
+      "related_threats": ["T01.S", "T01.D"],
+      "remediation_effort": "Medium",
+      "mitigation_type": "Standard Mitigation"
+    },
+    {
+      "id": "FIND-02",
+      "title": "No Payload Size Limit on SCIM Request Bodies",
+      "tier": 2,
+      "sdl_severity": "Moderate",
+      "cvss_score": 4.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+      "cwe": "CWE-400",
+      "owasp": "A10:2025",
+      "components": ["ScimResourceTypeResource"],
+      "related_threats": ["T02.T", "T02.D"],
+      "remediation_effort": "Low",
+      "mitigation_type": "Standard Mitigation"
+    },
+    {
+      "id": "FIND-03",
+      "title": "SCIM Filter Complexity Not Bounded — Potential for Query-Based DoS",
+      "tier": 2,
+      "sdl_severity": "Moderate",
+      "cvss_score": 4.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:L",
+      "cwe": "CWE-1333",
+      "owasp": "A10:2025",
+      "components": ["FilterUtils", "ScimJPAPredicateEvaluator", "ScimJPAPredicateProvider"],
+      "related_threats": ["T06.D", "T07.D", "T08.D"],
+      "remediation_effort": "Medium",
+      "mitigation_type": "Standard Mitigation"
+    },
+    {
+      "id": "FIND-04",
+      "title": "Count/Total Results May Leak Existence of Permission-Restricted Resources",
+      "tier": 2,
+      "sdl_severity": "Low",
+      "cvss_score": 2.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-203",
+      "owasp": "A01:2025",
+      "components": ["AbstractScimResourceTypeProvider"],
+      "related_threats": ["T05.I"],
+      "remediation_effort": "Medium",
+      "mitigation_type": "Custom Mitigation"
+    },
+    {
+      "id": "FIND-05",
+      "title": "Bulk User/Group Enumeration via Pagination",
+      "tier": 2,
+      "sdl_severity": "Low",
+      "cvss_score": 2.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-200",
+      "owasp": "A01:2025",
+      "components": ["ScimResourceTypeResource", "UserResourceTypeProvider"],
+      "related_threats": ["T02.A", "T03.A", "T04.A"],
+      "remediation_effort": "Low",
+      "mitigation_type": "Standard Mitigation"
+    },
+    {
+      "id": "FIND-06",
+      "title": "PATCH Operations May Bypass Group Member Management Restriction",
+      "tier": 2,
+      "sdl_severity": "Moderate",
+      "cvss_score": 4.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-285",
+      "owasp": "A01:2025",
+      "components": ["GroupResourceTypeProvider"],
+      "related_threats": ["T04.T"],
+      "remediation_effort": "Medium",
+      "mitigation_type": "Custom Mitigation"
+    },
+    {
+      "id": "FIND-07",
+      "title": "Admin User/Group Protection Relies on Single Boolean Check",
+      "tier": 2,
+      "sdl_severity": "Moderate",
+      "cvss_score": 4.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-863",
+      "owasp": "A01:2025",
+      "components": ["UserResourceTypeProvider", "GroupResourceTypeProvider"],
+      "related_threats": ["T03.E", "T04.E"],
+      "remediation_effort": "Low",
+      "mitigation_type": "Existing Control"
+    },
+    {
+      "id": "FIND-08",
+      "title": "Audit Log Does Not Include SCIM-Specific Context",
+      "tier": 2,
+      "sdl_severity": "Low",
+      "cvss_score": 2.0,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-778",
+      "owasp": "A09:2025",
+      "components": ["ScimRealmResourceFactory"],
+      "related_threats": ["T01.R"],
+      "remediation_effort": "Low",
+      "mitigation_type": "Custom Mitigation"
+    },
+    {
+      "id": "FIND-09",
+      "title": "Database Query Complexity Not Bounded for SCIM Filters",
+      "tier": 3,
+      "sdl_severity": "Low",
+      "cvss_score": 2.4,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+      "cwe": "CWE-400",
+      "owasp": "A10:2025",
+      "components": ["KeycloakDatabase"],
+      "related_threats": ["T09.D"],
+      "remediation_effort": "Medium",
+      "mitigation_type": "Standard Mitigation"
+    }
+  ],
+  "totals": {
+    "elements": 11,
+    "boundaries": 2,
+    "flows": 14,
+    "threats": {
+      "total": 24,
+      "by_tier": { "T1": 0, "T2": 23, "T3": 1 },
+      "by_category": { "S": 1, "T": 4, "R": 1, "I": 6, "D": 6, "E": 3, "A": 3 },
+      "by_status": { "Open": 17, "Mitigated": 7, "Platform": 0 }
+    },
+    "findings": {
+      "total": 9,
+      "by_tier": { "T1": 0, "T2": 8, "T3": 1 },
+      "by_severity": { "Critical": 0, "Important": 1, "Moderate": 4, "Low": 4 }
+    },
+    "platform_mitigated_ratio": 0.29
+  }
+}

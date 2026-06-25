@@ -1,0 +1,43 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
+flowchart LR
+    classDef process fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
+    classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
+    classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
+
+    ScimClient["ScimClient"]:::external
+    KeycloakAuthServer["KeycloakAuthServer"]:::external
+
+    subgraph KeycloakServer["Keycloak Server"]
+        ScimRealmResourceFactory(("ScimRealmResourceFactory")):::process
+        ScimResourceTypeResource(("ScimResourceTypeResource")):::process
+        UserResourceTypeProvider(("UserResourceTypeProvider")):::process
+        GroupResourceTypeProvider(("GroupResourceTypeProvider")):::process
+        AbstractScimResourceTypeProvider(("AbstractScimResourceTypeProvider")):::process
+        FilterUtils(("FilterUtils")):::process
+        ScimJPAPredicateEvaluator(("ScimJPAPredicateEvaluator")):::process
+        ScimJPAPredicateProvider(("ScimJPAPredicateProvider")):::process
+    end
+
+    subgraph DataLayer["Data Layer"]
+        KeycloakDatabase[("KeycloakDatabase")]:::datastore
+    end
+
+    ScimClient <-->|"DF01: SCIM API requests (HTTPS)"| ScimRealmResourceFactory
+    ScimClient <-->|"DF02: OAuth2 token request"| KeycloakAuthServer
+    ScimRealmResourceFactory -->|"DF03: Dispatches to resource"| ScimResourceTypeResource
+    ScimResourceTypeResource -->|"DF04: User CRUD operations"| UserResourceTypeProvider
+    ScimResourceTypeResource -->|"DF05: Group CRUD operations"| GroupResourceTypeProvider
+    UserResourceTypeProvider -->|"DF06: Permission checks"| AbstractScimResourceTypeProvider
+    GroupResourceTypeProvider -->|"DF07: Permission checks"| AbstractScimResourceTypeProvider
+    UserResourceTypeProvider -->|"DF08: Filter parsing"| FilterUtils
+    GroupResourceTypeProvider -->|"DF09: Filter parsing"| FilterUtils
+    FilterUtils -->|"DF10: AST to JPA"| ScimJPAPredicateEvaluator
+    ScimJPAPredicateEvaluator -->|"DF11: Predicate building"| ScimJPAPredicateProvider
+    UserResourceTypeProvider <-->|"DF12: User JPA queries"| KeycloakDatabase
+    GroupResourceTypeProvider <-->|"DF13: Group JPA queries"| KeycloakDatabase
+    ScimJPAPredicateProvider <-->|"DF14: Filter JPA queries"| KeycloakDatabase
+
+    style KeycloakServer fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style DataLayer fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+
+    linkStyle default stroke:#666666,stroke-width:2px
