@@ -1,0 +1,998 @@
+{
+  "schema_version": "1.0",
+  "report_folder": "threat-model-step-up-auth-saml-20260625-205935",
+  "commit": "43b67c60c9",
+  "commit_date": "2026-06-25T17:42:35+05:30",
+  "branch": "main",
+  "repository": "abstractj/keycloak",
+  "analysis_timestamp": "2026-06-25T20:57:17Z",
+  "model": "claude-opus-4-6",
+
+  "components": [
+    {
+      "id": "AcrStore",
+      "display": "AcrStore",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebSvc",
+      "boundary": "KeycloakServer",
+      "boundary_kind": "ProcessBoundary",
+      "aliases": [],
+      "source_files": ["services/src/main/java/org/keycloak/authentication/authenticators/util/AcrStore.java"],
+      "source_directories": ["services/src/main/java/org/keycloak/authentication/authenticators/util/"],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "ProcessBoundary",
+        "source_files": ["services/src/main/java/org/keycloak/authentication/authenticators/util/AcrStore.java"],
+        "source_directories": ["services/src/main/java/org/keycloak/authentication/authenticators/util/"],
+        "class_names": ["AcrStore"],
+        "namespace": "org.keycloak.authentication.authenticators.util",
+        "config_keys": [],
+        "api_routes": [],
+        "dependencies": ["AuthenticationSession"],
+        "inbound_from": ["SamlService"],
+        "outbound_to": ["AuthenticationSession"],
+        "protocols": ["Internal"]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "AcrUtils",
+      "display": "AcrUtils",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebSvc",
+      "boundary": "KeycloakServer",
+      "boundary_kind": "ProcessBoundary",
+      "aliases": [],
+      "source_files": ["services/src/main/java/org/keycloak/protocol/oidc/utils/AcrUtils.java"],
+      "source_directories": ["services/src/main/java/org/keycloak/protocol/oidc/utils/"],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "ProcessBoundary",
+        "source_files": ["services/src/main/java/org/keycloak/protocol/oidc/utils/AcrUtils.java"],
+        "source_directories": ["services/src/main/java/org/keycloak/protocol/oidc/utils/"],
+        "class_names": ["AcrUtils"],
+        "namespace": "org.keycloak.protocol.oidc.utils",
+        "config_keys": ["acr.loa.map", "acr.uri.map", "minimum_acr_value"],
+        "api_routes": [],
+        "dependencies": ["RealmConfig"],
+        "inbound_from": ["SamlService", "AuthnContextClassRefMapper"],
+        "outbound_to": ["RealmConfig"],
+        "protocols": ["Internal"]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "AuthenticationSession",
+      "display": "AuthenticationSession",
+      "type": "data_store",
+      "tmt_type": "SE.DS.TMCore.Cache",
+      "boundary": "DataLayer",
+      "boundary_kind": "MachineBoundary",
+      "aliases": [],
+      "source_files": [],
+      "source_directories": ["model/infinispan/"],
+      "fingerprint": {
+        "component_type": "data_store",
+        "boundary_kind": "MachineBoundary",
+        "source_files": [],
+        "source_directories": ["model/infinispan/"],
+        "class_names": ["AuthenticationSessionModel"],
+        "namespace": "org.keycloak.sessions",
+        "config_keys": [],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": ["AcrStore"],
+        "outbound_to": [],
+        "protocols": ["Infinispan"]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "AuthnContextClassRefMapper",
+      "display": "AuthnContextClassRefMapper",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebSvc",
+      "boundary": "KeycloakServer",
+      "boundary_kind": "ProcessBoundary",
+      "aliases": [],
+      "source_files": ["services/src/main/java/org/keycloak/protocol/saml/mappers/AuthnContextClassRefMapper.java"],
+      "source_directories": ["services/src/main/java/org/keycloak/protocol/saml/mappers/"],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "ProcessBoundary",
+        "source_files": ["services/src/main/java/org/keycloak/protocol/saml/mappers/AuthnContextClassRefMapper.java"],
+        "source_directories": ["services/src/main/java/org/keycloak/protocol/saml/mappers/"],
+        "class_names": ["AuthnContextClassRefMapper"],
+        "namespace": "org.keycloak.protocol.saml.mappers",
+        "config_keys": [],
+        "api_routes": [],
+        "dependencies": ["AcrUtils", "LoAUtil"],
+        "inbound_from": ["SamlService"],
+        "outbound_to": ["AcrUtils", "LoAUtil"],
+        "protocols": ["Internal"]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "EndUser",
+      "display": "End User",
+      "type": "external_interactor",
+      "tmt_type": "SE.EI.TMCore.User",
+      "boundary": "External",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [],
+      "source_directories": [],
+      "fingerprint": {
+        "component_type": "external_interactor",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [],
+        "source_directories": [],
+        "class_names": [],
+        "namespace": "",
+        "config_keys": [],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": [],
+        "outbound_to": ["SamlService"],
+        "protocols": ["HTTPS"]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "LoAUtil",
+      "display": "LoAUtil",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebSvc",
+      "boundary": "KeycloakServer",
+      "boundary_kind": "ProcessBoundary",
+      "aliases": [],
+      "source_files": ["services/src/main/java/org/keycloak/authentication/authenticators/util/LoAUtil.java"],
+      "source_directories": ["services/src/main/java/org/keycloak/authentication/authenticators/util/"],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "ProcessBoundary",
+        "source_files": ["services/src/main/java/org/keycloak/authentication/authenticators/util/LoAUtil.java"],
+        "source_directories": ["services/src/main/java/org/keycloak/authentication/authenticators/util/"],
+        "class_names": ["LoAUtil"],
+        "namespace": "org.keycloak.authentication.authenticators.util",
+        "config_keys": [],
+        "api_routes": [],
+        "dependencies": ["RealmConfig"],
+        "inbound_from": ["AuthnContextClassRefMapper"],
+        "outbound_to": ["RealmConfig"],
+        "protocols": ["Internal"]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "RealmConfig",
+      "display": "RealmConfig",
+      "type": "data_store",
+      "tmt_type": "SE.DS.TMCore.SQL",
+      "boundary": "DataLayer",
+      "boundary_kind": "MachineBoundary",
+      "aliases": [],
+      "source_files": [],
+      "source_directories": ["model/jpa/"],
+      "fingerprint": {
+        "component_type": "data_store",
+        "boundary_kind": "MachineBoundary",
+        "source_files": [],
+        "source_directories": ["model/jpa/"],
+        "class_names": ["RealmModel", "ClientModel"],
+        "namespace": "org.keycloak.models",
+        "config_keys": ["acr.loa.map", "acr.uri.map", "minimum_acr_value"],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": ["AcrUtils", "LoAUtil"],
+        "outbound_to": [],
+        "protocols": ["JPA"]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "SamlProtocolUtils",
+      "display": "SamlProtocolUtils",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebSvc",
+      "boundary": "KeycloakServer",
+      "boundary_kind": "ProcessBoundary",
+      "aliases": [],
+      "source_files": ["services/src/main/java/org/keycloak/protocol/saml/SamlProtocolUtils.java"],
+      "source_directories": ["services/src/main/java/org/keycloak/protocol/saml/"],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "ProcessBoundary",
+        "source_files": ["services/src/main/java/org/keycloak/protocol/saml/SamlProtocolUtils.java"],
+        "source_directories": ["services/src/main/java/org/keycloak/protocol/saml/"],
+        "class_names": ["SamlProtocolUtils"],
+        "namespace": "org.keycloak.protocol.saml",
+        "config_keys": [],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": ["SamlService"],
+        "outbound_to": [],
+        "protocols": ["Internal"]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "SamlService",
+      "display": "SamlService",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebSvc",
+      "boundary": "KeycloakServer",
+      "boundary_kind": "ProcessBoundary",
+      "aliases": [],
+      "source_files": ["services/src/main/java/org/keycloak/protocol/saml/SamlService.java"],
+      "source_directories": ["services/src/main/java/org/keycloak/protocol/saml/"],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "ProcessBoundary",
+        "source_files": ["services/src/main/java/org/keycloak/protocol/saml/SamlService.java"],
+        "source_directories": ["services/src/main/java/org/keycloak/protocol/saml/"],
+        "class_names": ["SamlService"],
+        "namespace": "org.keycloak.protocol.saml",
+        "config_keys": ["saml.client.signature"],
+        "api_routes": ["/realms/{realm}/protocol/saml"],
+        "dependencies": ["SamlProtocolUtils", "AcrStore", "AcrUtils", "AuthnContextClassRefMapper"],
+        "inbound_from": ["SamlServiceProvider", "EndUser"],
+        "outbound_to": ["SamlProtocolUtils", "AcrStore", "AcrUtils", "AuthnContextClassRefMapper"],
+        "protocols": ["SAML/HTTPS"]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "SamlServiceProvider",
+      "display": "SAML Service Provider",
+      "type": "external_interactor",
+      "tmt_type": "SE.EI.TMCore.WebSvc",
+      "boundary": "External",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [],
+      "source_directories": [],
+      "fingerprint": {
+        "component_type": "external_interactor",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [],
+        "source_directories": [],
+        "class_names": [],
+        "namespace": "",
+        "config_keys": [],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": [],
+        "outbound_to": ["SamlService"],
+        "protocols": ["SAML/HTTPS"]
+      },
+      "sidecars": []
+    }
+  ],
+
+  "boundaries": [
+    {
+      "id": "DataLayer",
+      "display": "Data Layer",
+      "kind": "MachineBoundary",
+      "aliases": [],
+      "contains": ["AuthenticationSession", "RealmConfig"],
+      "contains_fingerprint": "AuthenticationSession|RealmConfig"
+    },
+    {
+      "id": "External",
+      "display": "External",
+      "kind": "NetworkBoundary",
+      "aliases": [],
+      "contains": ["EndUser", "SamlServiceProvider"],
+      "contains_fingerprint": "EndUser|SamlServiceProvider"
+    },
+    {
+      "id": "KeycloakServer",
+      "display": "Keycloak Server",
+      "kind": "ProcessBoundary",
+      "aliases": [],
+      "contains": ["AcrStore", "AcrUtils", "AuthnContextClassRefMapper", "LoAUtil", "SamlProtocolUtils", "SamlService"],
+      "contains_fingerprint": "AcrStore|AcrUtils|AuthnContextClassRefMapper|LoAUtil|SamlProtocolUtils|SamlService"
+    }
+  ],
+
+  "flows": [
+    {
+      "id": "DF01_SamlServiceProvider_to_SamlService",
+      "from": "SamlServiceProvider",
+      "to": "SamlService",
+      "protocol": "SAML/HTTPS",
+      "description": "SAML AuthnRequest with RequestedAuthnContext and Response with AuthnContextClassRef"
+    },
+    {
+      "id": "DF02_EndUser_to_SamlService",
+      "from": "EndUser",
+      "to": "SamlService",
+      "protocol": "HTTPS",
+      "description": "User credentials (password, OTP) during step-up authentication"
+    },
+    {
+      "id": "DF03_SamlService_to_SamlProtocolUtils",
+      "from": "SamlService",
+      "to": "SamlProtocolUtils",
+      "protocol": "Internal",
+      "description": "LoA validation — selects appropriate LoA from RequestedAuthnContext"
+    },
+    {
+      "id": "DF04_SamlService_to_AcrStore",
+      "from": "SamlService",
+      "to": "AcrStore",
+      "protocol": "Internal",
+      "description": "Reads/writes step-up state (forced LoA, requested level) in session"
+    },
+    {
+      "id": "DF05_SamlService_to_AcrUtils",
+      "from": "SamlService",
+      "to": "AcrUtils",
+      "protocol": "Internal",
+      "description": "Looks up URI-to-LoA and ACR-to-LoA mappings for the client"
+    },
+    {
+      "id": "DF06_SamlService_to_AuthnContextClassRefMapper",
+      "from": "SamlService",
+      "to": "AuthnContextClassRefMapper",
+      "protocol": "Internal",
+      "description": "Invokes response mapper to add AuthnContextClassRef to assertion"
+    },
+    {
+      "id": "DF07_AuthnContextClassRefMapper_to_LoAUtil",
+      "from": "AuthnContextClassRefMapper",
+      "to": "LoAUtil",
+      "protocol": "Internal",
+      "description": "Gets current authenticated LoA level from client session"
+    },
+    {
+      "id": "DF08_AuthnContextClassRefMapper_to_AcrUtils",
+      "from": "AuthnContextClassRefMapper",
+      "to": "AcrUtils",
+      "protocol": "Internal",
+      "description": "Gets URI-LoA mapping to resolve ClassRef URI for response"
+    },
+    {
+      "id": "DF09_AcrStore_to_AuthenticationSession",
+      "from": "AcrStore",
+      "to": "AuthenticationSession",
+      "protocol": "Infinispan",
+      "description": "CRUD on session notes (LoA map, requested level, force flag)"
+    },
+    {
+      "id": "DF10_AcrUtils_to_RealmConfig",
+      "from": "AcrUtils",
+      "to": "RealmConfig",
+      "protocol": "JPA",
+      "description": "Reads acr.loa.map, acr.uri.map, minimum_acr_value from realm/client attributes"
+    },
+    {
+      "id": "DF11_LoAUtil_to_RealmConfig",
+      "from": "LoAUtil",
+      "to": "RealmConfig",
+      "protocol": "JPA",
+      "description": "Reads ConditionalLoaAuthenticator config from authentication flow"
+    }
+  ],
+
+  "threats": [
+    {
+      "id": "T01.D",
+      "title": "DDoS via malformed SAML AuthnRequests",
+      "description": "Attacker floods the SAML endpoint with malformed AuthnRequests to exhaust server resources.",
+      "stride_category": "D",
+      "tier": 1,
+      "prerequisites": "None",
+      "status": "Mitigated",
+      "mitigation": "Keycloak rate limiting and brute force protection limit request volume; invalid requests are rejected early.",
+      "identity_key": {
+        "component_id": "SamlService",
+        "data_flow_id": "DF01_SamlServiceProvider_to_SamlService",
+        "stride_category": "D",
+        "attack_surface": "/realms/{realm}/protocol/saml"
+      }
+    },
+    {
+      "id": "T01.E",
+      "title": "RequestedAuthnContext downgrade via unsigned AuthnRequest",
+      "description": "Attacker modifies unsigned SAML AuthnRequest to remove or downgrade RequestedAuthnContext, bypassing step-up requirements.",
+      "stride_category": "E",
+      "tier": 1,
+      "prerequisites": "None — SAML client has signature verification disabled",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "SamlService",
+        "data_flow_id": "DF01_SamlServiceProvider_to_SamlService",
+        "stride_category": "E",
+        "attack_surface": "RequestedAuthnContext element in AuthnRequest"
+      }
+    },
+    {
+      "id": "T01.E2",
+      "title": "Replay of valid SAML AuthnRequest",
+      "description": "Attacker replays a previously captured SAML AuthnRequest to trigger authentication at a specific LoA.",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Mitigated",
+      "mitigation": "SAML InResponseTo validation and session binding prevent replay attacks.",
+      "identity_key": {
+        "component_id": "SamlService",
+        "data_flow_id": "DF01_SamlServiceProvider_to_SamlService",
+        "stride_category": "E",
+        "attack_surface": "SAML AuthnRequest replay"
+      }
+    },
+    {
+      "id": "T01.I",
+      "title": "Information leakage via SAML error responses",
+      "description": "SAML error responses may reveal internal LoA configuration details to attackers.",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Mitigated",
+      "mitigation": "Error responses use standard SAML status codes (Responder/NoAuthnContext) without internal details.",
+      "identity_key": {
+        "component_id": "SamlService",
+        "data_flow_id": "DF01_SamlServiceProvider_to_SamlService",
+        "stride_category": "I",
+        "attack_surface": "SAML error response content"
+      }
+    },
+    {
+      "id": "T01.R",
+      "title": "Missing audit events for step-up decisions",
+      "description": "Step-up authentication decisions are only logged at TRACE/DEBUG level, not as structured Keycloak events.",
+      "stride_category": "R",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "SamlService",
+        "data_flow_id": "DF01_SamlServiceProvider_to_SamlService",
+        "stride_category": "R",
+        "attack_surface": "Step-up authentication event logging"
+      }
+    },
+    {
+      "id": "T01.S",
+      "title": "SP identity spoofing via missing client signature",
+      "description": "Without signature verification, any entity can impersonate a legitimate SP and send AuthnRequests.",
+      "stride_category": "S",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "SamlService",
+        "data_flow_id": "DF01_SamlServiceProvider_to_SamlService",
+        "stride_category": "S",
+        "attack_surface": "SAML client signature verification"
+      }
+    },
+    {
+      "id": "T01.T",
+      "title": "SAML AuthnRequest XML injection",
+      "description": "Attacker crafts malicious XML in SAML AuthnRequest to exploit XML parsing vulnerabilities.",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Mitigated",
+      "mitigation": "Keycloak SAML parser uses secure XML processing with XXE protection enabled by default.",
+      "identity_key": {
+        "component_id": "SamlService",
+        "data_flow_id": "DF01_SamlServiceProvider_to_SamlService",
+        "stride_category": "T",
+        "attack_surface": "SAML XML parsing"
+      }
+    },
+    {
+      "id": "T01.A",
+      "title": "Abuse of step-up to force unnecessary MFA prompts",
+      "description": "Malicious SP sends AuthnRequests with maximum LoA to force users through unnecessary authentication steps.",
+      "stride_category": "A",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "SamlService",
+        "data_flow_id": "DF01_SamlServiceProvider_to_SamlService",
+        "stride_category": "A",
+        "attack_surface": "RequestedAuthnContext LoA level"
+      }
+    },
+    {
+      "id": "T02.A",
+      "title": "First-match selection allows LoA priority manipulation",
+      "description": "SP can order ClassRefs to prioritize lower LoA via findFirst() semantics in getSelectedLoA.",
+      "stride_category": "A",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "SamlProtocolUtils",
+        "data_flow_id": "DF03_SamlService_to_SamlProtocolUtils",
+        "stride_category": "A",
+        "attack_surface": "ClassRef ordering in RequestedAuthnContext"
+      }
+    },
+    {
+      "id": "T02.D",
+      "title": "CPU exhaustion via large ClassRef list",
+      "description": "AuthnRequest with extremely large number of ClassRefs causes excessive processing in getSelectedLoA.",
+      "stride_category": "D",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Mitigated",
+      "mitigation": "Stream uses findFirst() which short-circuits on match; SAML request size limited by maxInflatingSize.",
+      "identity_key": {
+        "component_id": "SamlProtocolUtils",
+        "data_flow_id": "DF03_SamlService_to_SamlProtocolUtils",
+        "stride_category": "D",
+        "attack_surface": "ClassRef list size in RequestedAuthnContext"
+      }
+    },
+    {
+      "id": "T02.E",
+      "title": "Comparison type bypass via unsupported enum value",
+      "description": "Attacker sends AuthnRequest with unexpected AuthnContextComparisonType to bypass LoA validation.",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Mitigated",
+      "mitigation": "AuthnContextComparisonType is a SAML enum; unknown values fail XML parsing before reaching checkLoa.",
+      "identity_key": {
+        "component_id": "SamlProtocolUtils",
+        "data_flow_id": "DF03_SamlService_to_SamlProtocolUtils",
+        "stride_category": "E",
+        "attack_surface": "AuthnContextComparisonType enum"
+      }
+    },
+    {
+      "id": "T02.T",
+      "title": "RequestedAuthnContext tampering to select lower LoA",
+      "description": "Attacker modifies ClassRef values in transit to select a lower LoA than intended by the SP.",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "SamlProtocolUtils",
+        "data_flow_id": "DF03_SamlService_to_SamlProtocolUtils",
+        "stride_category": "T",
+        "attack_surface": "ClassRef values in AuthnRequest"
+      }
+    },
+    {
+      "id": "T03.E",
+      "title": "Invalid URI ACR values silently dropped from response",
+      "description": "Non-URI ACR values in the LoA map cause AuthnContextClassRef to be silently omitted from SAML response.",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "Admin credentials to configure invalid URI values",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "AuthnContextClassRefMapper",
+        "data_flow_id": "DF06_SamlService_to_AuthnContextClassRefMapper",
+        "stride_category": "E",
+        "attack_surface": "ACR value URI syntax validation"
+      }
+    },
+    {
+      "id": "T03.I",
+      "title": "LoA level leakage via AuthnContextClassRef",
+      "description": "SAML response AuthnContextClassRef reveals the exact authentication strength achieved.",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Mitigated",
+      "mitigation": "AuthnContextClassRef disclosure is required by SAML spec; LoA is by-design visible to SPs.",
+      "identity_key": {
+        "component_id": "AuthnContextClassRefMapper",
+        "data_flow_id": "DF06_SamlService_to_AuthnContextClassRefMapper",
+        "stride_category": "I",
+        "attack_surface": "SAML Response assertion"
+      }
+    },
+    {
+      "id": "T03.T",
+      "title": "LoA mismatch silently omits AuthnContextClassRef",
+      "description": "When achieved LoA doesn't match requested ACR level, the mapper silently omits ClassRef from success response.",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Admin misconfiguration of LoA levels",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "AuthnContextClassRefMapper",
+        "data_flow_id": "DF06_SamlService_to_AuthnContextClassRefMapper",
+        "stride_category": "T",
+        "attack_surface": "LoA-to-ACR mapping consistency"
+      }
+    },
+    {
+      "id": "T04.E",
+      "title": "Session note manipulation to elevate LoA claims",
+      "description": "With Infinispan access, attacker modifies LoA session notes to claim higher authentication level.",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "Host/OS access to Infinispan",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "AcrStore",
+        "data_flow_id": "DF09_AcrStore_to_AuthenticationSession",
+        "stride_category": "E",
+        "attack_surface": "Session notes in Infinispan cache"
+      }
+    },
+    {
+      "id": "T04.I",
+      "title": "LoA state leakage from session storage",
+      "description": "Session notes containing LoA state are readable by anyone with Infinispan access.",
+      "stride_category": "I",
+      "tier": 3,
+      "prerequisites": "Host/OS access to Infinispan",
+      "status": "Platform",
+      "mitigation": "Infinispan access requires host-level access; session data is ephemeral.",
+      "identity_key": {
+        "component_id": "AcrStore",
+        "data_flow_id": "DF09_AcrStore_to_AuthenticationSession",
+        "stride_category": "I",
+        "attack_surface": "Infinispan session cache"
+      }
+    },
+    {
+      "id": "T04.T",
+      "title": "Session note tampering to bypass step-up",
+      "description": "With Infinispan access, attacker modifies FORCE_LEVEL_OF_AUTHENTICATION to false, bypassing step-up.",
+      "stride_category": "T",
+      "tier": 3,
+      "prerequisites": "Host/OS access to Infinispan",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "AcrStore",
+        "data_flow_id": "DF09_AcrStore_to_AuthenticationSession",
+        "stride_category": "T",
+        "attack_surface": "Session notes FORCE_LEVEL_OF_AUTHENTICATION"
+      }
+    },
+    {
+      "id": "T05.A",
+      "title": "Minimum ACR not validated against LoA map",
+      "description": "Invalid minimum_acr_value silently falls back to Integer.MIN_VALUE, disabling minimum LoA enforcement.",
+      "stride_category": "A",
+      "tier": 3,
+      "prerequisites": "Admin Credentials",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "AcrUtils",
+        "data_flow_id": "DF10_AcrUtils_to_RealmConfig",
+        "stride_category": "A",
+        "attack_surface": "minimum_acr_value client attribute"
+      }
+    },
+    {
+      "id": "T05.E",
+      "title": "Empty URI-LoA map silently disables step-up",
+      "description": "Missing acr.uri.map produces empty map, causing SamlService to skip all step-up enforcement.",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Admin forgets to configure acr.uri.map",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "AcrUtils",
+        "data_flow_id": "DF10_AcrUtils_to_RealmConfig",
+        "stride_category": "E",
+        "attack_surface": "acr.uri.map realm attribute"
+      }
+    },
+    {
+      "id": "T05.T",
+      "title": "Malformed JSON in ACR maps silently disables step-up",
+      "description": "Invalid JSON in acr.loa.map or acr.uri.map is caught and returns empty map, disabling step-up.",
+      "stride_category": "T",
+      "tier": 3,
+      "prerequisites": "Admin credentials to modify realm attributes",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "AcrUtils",
+        "data_flow_id": "DF10_AcrUtils_to_RealmConfig",
+        "stride_category": "T",
+        "attack_surface": "acr.loa.map/acr.uri.map JSON parsing"
+      }
+    },
+    {
+      "id": "T06.E",
+      "title": "Invalid LoA condition config falls back to defaults",
+      "description": "Misconfigured ConditionalLoaAuthenticator conditions fall back to default LoA levels.",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "Admin misconfigures authentication flow",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "LoAUtil",
+        "data_flow_id": "DF11_LoAUtil_to_RealmConfig",
+        "stride_category": "E",
+        "attack_surface": "ConditionalLoaAuthenticator flow config"
+      }
+    },
+    {
+      "id": "T07.E",
+      "title": "Session note injection to forge LoA",
+      "description": "Attacker with Infinispan access injects REQUESTED_LEVEL_OF_AUTHENTICATION note to forge higher LoA.",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "Host/OS access to Infinispan",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "AuthenticationSession",
+        "data_flow_id": "DF09_AcrStore_to_AuthenticationSession",
+        "stride_category": "E",
+        "attack_surface": "REQUESTED_LEVEL_OF_AUTHENTICATION session note"
+      }
+    },
+    {
+      "id": "T07.I",
+      "title": "Session data exposure via Infinispan access",
+      "description": "Authentication session notes including LoA state are readable with Infinispan access.",
+      "stride_category": "I",
+      "tier": 3,
+      "prerequisites": "Host/OS access to Infinispan",
+      "status": "Platform",
+      "mitigation": "Infinispan access requires host-level access; production deployments should enable encryption.",
+      "identity_key": {
+        "component_id": "AuthenticationSession",
+        "data_flow_id": "DF09_AcrStore_to_AuthenticationSession",
+        "stride_category": "I",
+        "attack_surface": "Infinispan session cache"
+      }
+    },
+    {
+      "id": "T07.T",
+      "title": "Session note tampering via direct Infinispan manipulation",
+      "description": "Attacker with cache access modifies SAML_AUTHN_CONTEXT_CLASS_REF to inject false ClassRef URI.",
+      "stride_category": "T",
+      "tier": 3,
+      "prerequisites": "Host/OS access to Infinispan",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "AuthenticationSession",
+        "data_flow_id": "DF09_AcrStore_to_AuthenticationSession",
+        "stride_category": "T",
+        "attack_surface": "SAML_AUTHN_CONTEXT_CLASS_REF session note"
+      }
+    },
+    {
+      "id": "T08.A",
+      "title": "Silent step-up bypass via missing URI map",
+      "description": "Admin configures LoA flow but forgets URI map; SAML step-up silently disabled while OIDC works.",
+      "stride_category": "A",
+      "tier": 3,
+      "prerequisites": "Admin Credentials",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "RealmConfig",
+        "data_flow_id": "DF10_AcrUtils_to_RealmConfig",
+        "stride_category": "A",
+        "attack_surface": "acr.uri.map realm attribute absence"
+      }
+    },
+    {
+      "id": "T08.E",
+      "title": "Invalid minimum ACR silently disables enforcement",
+      "description": "minimum_acr_value not in LoA map causes fallback to Integer.MIN_VALUE, disabling minimum check.",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Admin sets invalid minimum_acr_value",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "RealmConfig",
+        "data_flow_id": "DF10_AcrUtils_to_RealmConfig",
+        "stride_category": "E",
+        "attack_surface": "minimum_acr_value client attribute validation"
+      }
+    },
+    {
+      "id": "T08.T",
+      "title": "ACR map tampering via Admin API",
+      "description": "Compromised admin modifies acr.loa.map to map high-security URIs to low LoA levels.",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Admin credentials",
+      "status": "Open",
+      "mitigation": "",
+      "identity_key": {
+        "component_id": "RealmConfig",
+        "data_flow_id": "DF10_AcrUtils_to_RealmConfig",
+        "stride_category": "T",
+        "attack_surface": "acr.loa.map realm attribute via Admin API"
+      }
+    }
+  ],
+
+  "findings": [
+    {
+      "id": "FIND-01",
+      "title": "RequestedAuthnContext Tampering via Unsigned SAML AuthnRequest",
+      "severity": "Important",
+      "cvss_score": 7.1,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:H/VA:N/SC:N/SI:H/SA:N",
+      "cwe": "CWE-345",
+      "owasp": "A08:2025",
+      "tier": 1,
+      "effort": "Low",
+      "related_threats": ["T01.E", "T01.S", "T02.T"],
+      "evidence_files": ["services/src/main/java/org/keycloak/protocol/saml/SamlService.java"],
+      "component": "SamlService",
+      "identity_key": {
+        "component_id": "SamlService",
+        "vulnerability": "CWE-345",
+        "attack_surface": "SamlService.java:RequestedAuthnContext processing"
+      }
+    },
+    {
+      "id": "FIND-02",
+      "title": "Silent Step-Up Bypass When URI-to-LoA Map Is Missing",
+      "severity": "Important",
+      "cvss_score": 6.9,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:N/VI:H/VA:N/SC:N/SI:H/SA:N",
+      "cwe": "CWE-1188",
+      "owasp": "A02:2025",
+      "tier": 2,
+      "effort": "Medium",
+      "related_threats": ["T05.E", "T08.A"],
+      "evidence_files": ["services/src/main/java/org/keycloak/protocol/oidc/utils/AcrUtils.java", "services/src/main/java/org/keycloak/protocol/saml/SamlService.java"],
+      "component": "AcrUtils",
+      "identity_key": {
+        "component_id": "AcrUtils",
+        "vulnerability": "CWE-1188",
+        "attack_surface": "AcrUtils.java:getUriLoaMap empty map"
+      }
+    },
+    {
+      "id": "FIND-03",
+      "title": "LoA Mismatch Produces Successful Response Without AuthnContextClassRef",
+      "severity": "Moderate",
+      "cvss_score": 5.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:N/VI:L/VA:N/SC:N/SI:L/SA:N",
+      "cwe": "CWE-754",
+      "owasp": "A07:2025",
+      "tier": 2,
+      "effort": "Low",
+      "related_threats": ["T03.T", "T02.A"],
+      "evidence_files": ["services/src/main/java/org/keycloak/protocol/saml/mappers/AuthnContextClassRefMapper.java"],
+      "component": "AuthnContextClassRefMapper",
+      "identity_key": {
+        "component_id": "AuthnContextClassRefMapper",
+        "vulnerability": "CWE-754",
+        "attack_surface": "AuthnContextClassRefMapper.java:LoA mismatch handling"
+      }
+    },
+    {
+      "id": "FIND-04",
+      "title": "Missing Audit Events for Step-Up Authentication Decisions",
+      "severity": "Moderate",
+      "cvss_score": 4.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-778",
+      "owasp": "A09:2025",
+      "tier": 2,
+      "effort": "Medium",
+      "related_threats": ["T01.R"],
+      "evidence_files": ["services/src/main/java/org/keycloak/protocol/saml/SamlService.java", "services/src/main/java/org/keycloak/protocol/saml/mappers/AuthnContextClassRefMapper.java"],
+      "component": "SamlService",
+      "identity_key": {
+        "component_id": "SamlService",
+        "vulnerability": "CWE-778",
+        "attack_surface": "SamlService.java:step-up event logging"
+      }
+    },
+    {
+      "id": "FIND-05",
+      "title": "Invalid Minimum ACR Value Silently Disables Minimum LoA Enforcement",
+      "severity": "Moderate",
+      "cvss_score": 5.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:N/VI:L/VA:N/SC:N/SI:L/SA:N",
+      "cwe": "CWE-20",
+      "owasp": "A02:2025",
+      "tier": 2,
+      "effort": "Low",
+      "related_threats": ["T05.A", "T08.E"],
+      "evidence_files": ["services/src/main/java/org/keycloak/protocol/saml/SamlProtocolUtils.java"],
+      "component": "RealmConfig",
+      "identity_key": {
+        "component_id": "RealmConfig",
+        "vulnerability": "CWE-20",
+        "attack_surface": "SamlProtocolUtils.java:getSelectedLoA minLoa fallback"
+      }
+    },
+    {
+      "id": "FIND-06",
+      "title": "Malformed ACR Map JSON Silently Disables Step-Up",
+      "severity": "Moderate",
+      "cvss_score": 4.5,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-755",
+      "owasp": "A10:2025",
+      "tier": 3,
+      "effort": "Low",
+      "related_threats": ["T05.T", "T06.E"],
+      "evidence_files": ["services/src/main/java/org/keycloak/protocol/oidc/utils/AcrUtils.java"],
+      "component": "AcrUtils",
+      "identity_key": {
+        "component_id": "AcrUtils",
+        "vulnerability": "CWE-755",
+        "attack_surface": "AcrUtils.java:parseAcrLoaMap JSON handling"
+      }
+    },
+    {
+      "id": "FIND-07",
+      "title": "Invalid URI ACR Values Silently Omit AuthnContextClassRef from Response",
+      "severity": "Low",
+      "cvss_score": 3.4,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-20",
+      "owasp": "A02:2025",
+      "tier": 3,
+      "effort": "Low",
+      "related_threats": ["T03.E"],
+      "evidence_files": ["services/src/main/java/org/keycloak/protocol/saml/mappers/AuthnContextClassRefMapper.java"],
+      "component": "AuthnContextClassRefMapper",
+      "identity_key": {
+        "component_id": "AuthnContextClassRefMapper",
+        "vulnerability": "CWE-20",
+        "attack_surface": "AuthnContextClassRefMapper.java:createUri"
+      }
+    },
+    {
+      "id": "FIND-08",
+      "title": "Session Note Tampering Can Forge LoA Claims in SAML Response",
+      "severity": "Moderate",
+      "cvss_score": 5.6,
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:H/UI:N/VC:N/VI:H/VA:N/SC:N/SI:H/SA:N",
+      "cwe": "CWE-472",
+      "owasp": "A01:2025",
+      "tier": 3,
+      "effort": "High",
+      "related_threats": ["T04.T", "T04.E", "T07.T", "T07.E"],
+      "evidence_files": ["services/src/main/java/org/keycloak/authentication/authenticators/util/AcrStore.java", "services/src/main/java/org/keycloak/protocol/saml/SamlService.java"],
+      "component": "AuthenticationSession",
+      "identity_key": {
+        "component_id": "AuthenticationSession",
+        "vulnerability": "CWE-472",
+        "attack_surface": "Infinispan session notes (FORCE_LOA, REQUESTED_LOA, SAML_AUTHN_CONTEXT_CLASS_REF)"
+      }
+    }
+  ],
+
+  "metrics": {
+    "total_components": 10,
+    "total_boundaries": 3,
+    "total_flows": 11,
+    "total_threats": 28,
+    "total_findings": 8,
+    "threats_by_tier": { "T1": 2, "T2": 11, "T3": 15 },
+    "findings_by_tier": { "T1": 1, "T2": 4, "T3": 3 },
+    "threats_by_stride": { "S": 1, "T": 7, "R": 1, "I": 4, "D": 2, "E": 9, "A": 4 },
+    "findings_by_severity": { "Critical": 0, "Important": 2, "Moderate": 5, "Low": 1 }
+  }
+}
